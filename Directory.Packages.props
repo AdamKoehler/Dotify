@@ -4,10 +4,14 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Dotify.AppHost -->
-    <PackageVersion Include="Aspire.Hosting.JavaScript" Version="13.4.6" />
-    <PackageVersion Include="Aspire.Hosting.SqlServer" Version="13.4.6" />
-    <PackageVersion Include="Aspire.Microsoft.EntityFrameworkCore.SqlServer" Version="13.4.6" />
+    <!-- Dotify.AppHost
+         13.6.5 fixes two advisories carried by the transitive Aspire.Hosting and
+         Aspire.Dashboard.Sdk.<rid> packages: GHSA-4g86-54fm-h9h8 (CVE-2026-118740, critical,
+         security feature bypass) and GHSA-f7vh-h5g3-7jrh (CVE-2026-120006, high, elevation of
+         privilege). Keep Dotify.AppHost.csproj's Aspire.AppHost.Sdk version in step with these. -->
+    <PackageVersion Include="Aspire.Hosting.JavaScript" Version="13.6.5" />
+    <PackageVersion Include="Aspire.Hosting.SqlServer" Version="13.6.5" />
+    <PackageVersion Include="Aspire.Microsoft.EntityFrameworkCore.SqlServer" Version="13.6.5" />
     <!-- GHSA-qhrr-8q5h-9q3h (nested-array buffer overrun); fixed in 3.1.9+. -->
     <PackageVersion Include="MessagePack" Version="3.1.12" />
     <!-- Dotify.Server -->
