@@ -35,7 +35,7 @@ public class AdminNameReservationTests : IClassFixture<UnseededAdminApiFactory>
     {
         var client = _factory.CreateClient();
 
-        var resp = await client.PostAsJsonAsync("/api/auth/signup",
+        var resp = await client.PostAsJsonWithCsrfAsync("/api/auth/signup",
             new { userName = "admin", email = "squatter@example.com", password = "Password1!" });
 
         Assert.Equal(HttpStatusCode.Conflict, resp.StatusCode);
@@ -48,7 +48,7 @@ public class AdminNameReservationTests : IClassFixture<UnseededAdminApiFactory>
     {
         var client = _factory.CreateClient();
 
-        var resp = await client.PostAsJsonAsync("/api/auth/signup",
+        var resp = await client.PostAsJsonWithCsrfAsync("/api/auth/signup",
             new { userName = "ADMIN", email = "squatter-upper@example.com", password = "Password1!" });
 
         Assert.Equal(HttpStatusCode.Conflict, resp.StatusCode);

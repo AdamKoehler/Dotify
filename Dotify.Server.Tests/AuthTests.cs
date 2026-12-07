@@ -35,7 +35,7 @@ public class AuthTests : IClassFixture<DotifyApiFactory>
         var client = _factory.CreateClient();
         var name = UniqueName();
 
-        var signup = await client.PostAsJsonAsync("/api/auth/signup",
+        var signup = await client.PostAsJsonWithCsrfAsync("/api/auth/signup",
             new { userName = name, email = $"{name}@example.com", password = "Password1!" });
         Assert.Equal(HttpStatusCode.Created, signup.StatusCode);
 
@@ -52,12 +52,12 @@ public class AuthTests : IClassFixture<DotifyApiFactory>
         var name = UniqueName();
 
         var signupClient = _factory.CreateClient();
-        var signup = await signupClient.PostAsJsonAsync("/api/auth/signup",
+        var signup = await signupClient.PostAsJsonWithCsrfAsync("/api/auth/signup",
             new { userName = name, email = $"{name}@example.com", password = "Password1!" });
         Assert.Equal(HttpStatusCode.Created, signup.StatusCode);
 
         var client = _factory.CreateClient();
-        var login = await client.PostAsJsonAsync("/api/auth/login",
+        var login = await client.PostAsJsonWithCsrfAsync("/api/auth/login",
             new { userName = name, password = "Password1!" });
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
 
@@ -71,7 +71,7 @@ public class AuthTests : IClassFixture<DotifyApiFactory>
     {
         var client = _factory.CreateClient();
 
-        var login = await client.PostAsJsonAsync("/api/auth/login",
+        var login = await client.PostAsJsonWithCsrfAsync("/api/auth/login",
             new { userName = "admin", password = "AdminPass1!" });
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
 
@@ -85,11 +85,11 @@ public class AuthTests : IClassFixture<DotifyApiFactory>
     {
         var client = _factory.CreateClient();
         var name = UniqueName();
-        var signup = await client.PostAsJsonAsync("/api/auth/signup",
+        var signup = await client.PostAsJsonWithCsrfAsync("/api/auth/signup",
             new { userName = name, email = $"{name}@example.com", password = "Password1!" });
         Assert.Equal(HttpStatusCode.Created, signup.StatusCode);
 
-        var login = await _factory.CreateClient().PostAsJsonAsync("/api/auth/login",
+        var login = await _factory.CreateClient().PostAsJsonWithCsrfAsync("/api/auth/login",
             new { userName = name, password = "WrongPass1!" });
 
         Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
@@ -102,7 +102,7 @@ public class AuthTests : IClassFixture<DotifyApiFactory>
     {
         var client = _factory.CreateClient();
 
-        var login = await client.PostAsJsonAsync("/api/auth/login",
+        var login = await client.PostAsJsonWithCsrfAsync("/api/auth/login",
             new { userName = UniqueName(), password = "Password1!" });
 
         Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
@@ -115,11 +115,11 @@ public class AuthTests : IClassFixture<DotifyApiFactory>
     {
         var client = _factory.CreateClient();
         var name = UniqueName();
-        var first = await client.PostAsJsonAsync("/api/auth/signup",
+        var first = await client.PostAsJsonWithCsrfAsync("/api/auth/signup",
             new { userName = name, email = $"{name}@example.com", password = "Password1!" });
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
 
-        var second = await _factory.CreateClient().PostAsJsonAsync("/api/auth/signup",
+        var second = await _factory.CreateClient().PostAsJsonWithCsrfAsync("/api/auth/signup",
             new { userName = name, email = $"other-{name}@example.com", password = "Password1!" });
 
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
@@ -133,11 +133,11 @@ public class AuthTests : IClassFixture<DotifyApiFactory>
         var client = _factory.CreateClient();
         var name = UniqueName();
         var email = $"{name}@example.com";
-        var first = await client.PostAsJsonAsync("/api/auth/signup",
+        var first = await client.PostAsJsonWithCsrfAsync("/api/auth/signup",
             new { userName = name, email, password = "Password1!" });
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
 
-        var second = await _factory.CreateClient().PostAsJsonAsync("/api/auth/signup",
+        var second = await _factory.CreateClient().PostAsJsonWithCsrfAsync("/api/auth/signup",
             new { userName = UniqueName(), email, password = "Password1!" });
 
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
@@ -151,7 +151,7 @@ public class AuthTests : IClassFixture<DotifyApiFactory>
         var client = _factory.CreateClient();
         var name = UniqueName();
 
-        var resp = await client.PostAsJsonAsync("/api/auth/signup",
+        var resp = await client.PostAsJsonWithCsrfAsync("/api/auth/signup",
             new { userName = name, email = $"{name}@example.com", password = "short" });
 
         Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
@@ -168,11 +168,11 @@ public class AuthTests : IClassFixture<DotifyApiFactory>
     public async Task Logout_clears_the_session()
     {
         var client = _factory.CreateClient();
-        var login = await client.PostAsJsonAsync("/api/auth/login",
+        var login = await client.PostAsJsonWithCsrfAsync("/api/auth/login",
             new { userName = "admin", password = "AdminPass1!" });
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
 
-        var logout = await client.PostAsync("/api/auth/logout", content: null);
+        var logout = await client.PostWithCsrfAsync("/api/auth/logout", content: null);
         Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
 
         var me = await client.GetAsync("/api/auth/me");
@@ -188,7 +188,7 @@ public class AuthTests : IClassFixture<DotifyApiFactory>
     {
         var client = _factory.CreateClient();
 
-        var resp = await client.PostAsync(
+        var resp = await client.PostWithCsrfAsync(
             endpoint, new StringContent(jsonBody, Encoding.UTF8, "application/json"));
 
         Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
@@ -218,7 +218,7 @@ public class AuthTests : IClassFixture<DotifyApiFactory>
     {
         var client = _factory.CreateClient();
 
-        var login = await client.PostAsJsonAsync("/api/auth/login",
+        var login = await client.PostAsJsonWithCsrfAsync("/api/auth/login",
             new { userName = "admin", password = "AdminPass1!" });
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
 
