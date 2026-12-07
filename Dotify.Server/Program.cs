@@ -1,3 +1,4 @@
+using Dotify.Server.Common;
 using Dotify.Server.Data;
 using Dotify.Server.Features.Auth;
 using Microsoft.EntityFrameworkCore;
@@ -37,7 +38,9 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
-var api = app.MapGroup("/api").RequireAuthorization();
+var api = app.MapGroup("/api")
+    .RequireAuthorization()
+    .AddEndpointFilter<AntiforgeryEndpointFilter>();
 api.MapAuthEndpoints();
 
 app.MapDefaultEndpoints();
