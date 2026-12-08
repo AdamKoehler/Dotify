@@ -25,6 +25,7 @@ app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
+app.UseRateLimiter();
 
 using (var scope = app.Services.CreateScope())
 {

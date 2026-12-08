@@ -32,6 +32,13 @@ public class DotifyApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Dotify:Admin:Password", "AdminPass1!");
         builder.UseSetting("Dotify:PublicBaseUrl", "http://localhost:5173");
 
+        // Raised so a class performing many logins is not throttled. Lockout is deliberately
+        // left at its real value: LockoutTests depends on MaxFailedAccessAttempts being 5.
+        builder.UseSetting("Dotify:Auth:LoginAttemptsPerMinute", "10000");
+        builder.UseSetting("Dotify:Auth:SignupsPerHour", "10000");
+        builder.UseSetting("Dotify:Auth:PasswordResetsPerHour", "10000");
+        builder.UseSetting("Dotify:Auth:ConfirmationResendsPerHour", "10000");
+
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IEmailSender>();
