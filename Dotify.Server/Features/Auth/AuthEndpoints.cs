@@ -46,6 +46,18 @@ public static class AuthEndpoints
             return Results.NoContent();
         }).WithName("Logout");
 
+        auth.MapPost("/email/confirm", async (
+                ConfirmEmailRequest request, IAuthService service, CancellationToken ct) =>
+            (await service.ConfirmEmailAsync(request, ct)).ToHttpResult())
+            .AllowAnonymous()
+            .WithName("ConfirmEmail");
+
+        auth.MapPost("/email/resend", async (
+                ClaimsPrincipal principal, IAuthService service, CancellationToken ct) =>
+            (await service.ResendConfirmationAsync(principal, ct)).ToHttpResult())
+            .RequireRateLimiting(AuthRateLimitPolicies.ConfirmationResend)
+            .WithName("ResendConfirmation");
+
         auth.MapGet("/me", async (
                 ClaimsPrincipal principal, IAuthService service, CancellationToken ct) =>
             (await service.GetCurrentUserAsync(principal, ct)).ToHttpResult())
