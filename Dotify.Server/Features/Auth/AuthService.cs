@@ -67,9 +67,17 @@ public class AuthService(
             return Result<MeDto>.Fail(InvalidCredentials());
         }
 
-        // lockoutOnFailure: false is deliberate; #40 turns it on with the 423 mapping.
         var result = await signIn.PasswordSignInAsync(
-            user, request.Password, isPersistent: true, lockoutOnFailure: false);
+            user, request.Password, isPersistent: true, lockoutOnFailure: true);
+
+        // Must precede the generic failure branch, or a locked account reports 401 instead.
+        if (result.IsLockedOut)
+        {
+            return Result<MeDto>.Fail(new Error(
+                ErrorKind.Locked,
+                "account_locked",
+                "Too many failed attempts. Try again later."));
+        }
 
         if (!result.Succeeded)
         {

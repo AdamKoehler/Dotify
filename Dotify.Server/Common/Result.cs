@@ -7,7 +7,8 @@ public enum ErrorKind
     Forbidden,
     NotFound,
     Conflict,
-    Locked
+    Locked,
+    RateLimited
 }
 
 public sealed record Error(

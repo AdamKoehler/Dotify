@@ -36,6 +36,7 @@ public static class ResultExtensions
         ErrorKind.NotFound => StatusCodes.Status404NotFound,
         ErrorKind.Conflict => StatusCodes.Status409Conflict,
         ErrorKind.Locked => StatusCodes.Status423Locked,
+        ErrorKind.RateLimited => StatusCodes.Status429TooManyRequests,
         _ => StatusCodes.Status500InternalServerError
     };
 
@@ -47,6 +48,7 @@ public static class ResultExtensions
         ErrorKind.NotFound => "Not found",
         ErrorKind.Conflict => "Conflict",
         ErrorKind.Locked => "Locked",
+        ErrorKind.RateLimited => "Too many requests",
         _ => "Unexpected error"
     };
 }

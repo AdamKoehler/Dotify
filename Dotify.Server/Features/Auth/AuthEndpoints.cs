@@ -30,12 +30,14 @@ public static class AuthEndpoints
                 SignupRequest request, IAuthService service, CancellationToken ct) =>
             (await service.SignupAsync(request, ct)).ToHttpResult(StatusCodes.Status201Created))
             .AllowAnonymous()
+            .RequireRateLimiting(AuthRateLimitPolicies.Signup)
             .WithName("Signup");
 
         auth.MapPost("/login", async (
                 LoginRequest request, IAuthService service, CancellationToken ct) =>
             (await service.LoginAsync(request, ct)).ToHttpResult())
             .AllowAnonymous()
+            .RequireRateLimiting(AuthRateLimitPolicies.Login)
             .WithName("Login");
 
         auth.MapPost("/logout", async (IAuthService service, CancellationToken ct) =>

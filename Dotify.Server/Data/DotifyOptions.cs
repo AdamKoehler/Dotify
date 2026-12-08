@@ -11,8 +11,21 @@ public class DotifyOptions
 
     public AdminSeedOptions Admin { get; set; } = new();
 
+    public AuthOptions Auth { get; set; } = new();
+
     public string ResolveDataRoot(IHostEnvironment env) =>
         DataRoot ?? Path.Combine(env.ContentRootPath, "data");
+}
+
+public class AuthOptions
+{
+    public int MaxFailedAccessAttempts { get; set; } = 5;
+    public int LockoutMinutes { get; set; } = 15;
+
+    public int LoginAttemptsPerMinute { get; set; } = 10;
+    public int SignupsPerHour { get; set; } = 5;
+    public int PasswordResetsPerHour { get; set; } = 3;
+    public int ConfirmationResendsPerHour { get; set; } = 3;
 }
 
 public class AdminSeedOptions

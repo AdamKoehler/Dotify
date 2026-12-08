@@ -1,7 +1,10 @@
+using System.Globalization;
+using System.Threading.RateLimiting;
 using Dotify.Server.Common;
 using Dotify.Server.Data;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Dotify.Server.Features.Auth;
 
@@ -9,6 +12,10 @@ public static class AuthRegistration
 {
     public static IHostApplicationBuilder AddDotifyAuth(this IHostApplicationBuilder builder)
     {
+        var auth = builder.Configuration
+            .GetSection(DotifyOptions.SectionName)
+            .Get<DotifyOptions>()?.Auth ?? new AuthOptions();
+
         builder.Services
             .AddAuthentication(IdentityConstants.ApplicationScheme)
             .AddIdentityCookies();
@@ -18,6 +25,9 @@ public static class AuthRegistration
                 o.Password.RequiredLength = 8;
                 o.User.RequireUniqueEmail = true;
                 o.SignIn.RequireConfirmedAccount = false;
+
+                o.Lockout.MaxFailedAccessAttempts = auth.MaxFailedAccessAttempts;
+                o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(auth.LockoutMinutes);
             })
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<DotifyDbContext>()
@@ -63,6 +73,35 @@ public static class AuthRegistration
                 : CookieSecurePolicy.Always;
         });
 
+        builder.Services.AddRateLimiter(o =>
+        {
+            o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+            AddPerClientWindow(o, AuthRateLimitPolicies.Login,
+                auth.LoginAttemptsPerMinute, TimeSpan.FromMinutes(1));
+            AddPerClientWindow(o, AuthRateLimitPolicies.Signup,
+                auth.SignupsPerHour, TimeSpan.FromHours(1));
+            AddPerClientWindow(o, AuthRateLimitPolicies.PasswordReset,
+                auth.PasswordResetsPerHour, TimeSpan.FromHours(1));
+            AddPerClientWindow(o, AuthRateLimitPolicies.ConfirmationResend,
+                auth.ConfirmationResendsPerHour, TimeSpan.FromHours(1));
+
+            o.OnRejected = async (context, ct) =>
+            {
+                if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                {
+                    context.HttpContext.Response.Headers.RetryAfter =
+                        ((int)retryAfter.TotalSeconds).ToString(CultureInfo.InvariantCulture);
+                }
+
+                await WriteProblemAsync(
+                    context.HttpContext,
+                    ErrorKind.RateLimited,
+                    "rate_limited",
+                    "Too many requests. Try again later.");
+            };
+        });
+
         builder.Services.AddAuthorization(o =>
             o.AddPolicy("Admin", p => p.RequireRole(AdminSeeder.AdminRole)));
 
@@ -87,4 +126,20 @@ public static class AuthRegistration
     private static Task WriteProblemAsync(
         HttpContext httpContext, ErrorKind kind, string code, string detail) =>
         new Error(kind, code, detail).ToHttpResult().ExecuteAsync(httpContext);
+
+    private static void AddPerClientWindow(
+        RateLimiterOptions options, string policyName, int permitLimit, TimeSpan window) =>
+        options.AddPolicy(policyName, http =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                ClientKey(http),
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = permitLimit,
+                    Window = window
+                }));
+
+    // SECURITY: IP partitioning is defeatable by source-address spoofing (BCP 38). Accepted —
+    // it bounds casual abuse, and no trusted proxy sits in front that could do better.
+    private static string ClientKey(HttpContext http) =>
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 }

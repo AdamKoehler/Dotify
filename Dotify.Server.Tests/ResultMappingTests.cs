@@ -14,6 +14,7 @@ public class ResultMappingTests
     [InlineData(ErrorKind.NotFound, 404)]
     [InlineData(ErrorKind.Conflict, 409)]
     [InlineData(ErrorKind.Locked, 423)]
+    [InlineData(ErrorKind.RateLimited, 429)]
     public void Error_kind_maps_to_status_code(ErrorKind kind, int expectedStatus)
     {
         var error = new Error(kind, "some_code", "Something went wrong.");
