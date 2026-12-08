@@ -21,6 +21,13 @@ public static class ResultExtensions
         return TypedResults.Problem(problem);
     }
 
+    public static IResult ToHttpResult(
+        this Result result,
+        int successStatusCode = StatusCodes.Status204NoContent) =>
+        result.IsSuccess
+            ? TypedResults.StatusCode(successStatusCode)
+            : result.Error!.ToHttpResult();
+
     public static IResult ToHttpResult<T>(
         this Result<T> result,
         int successStatusCode = StatusCodes.Status200OK) =>

@@ -60,6 +60,28 @@ public class ResultMappingTests
     }
 
     [Fact]
+    public void Successful_valueless_result_returns_204()
+    {
+        var result = Result.Ok();
+
+        var status = Assert.IsType<StatusCodeHttpResult>(result.ToHttpResult());
+
+        Assert.Equal(204, status.StatusCode);
+    }
+
+    [Fact]
+    public void Failed_valueless_result_maps_through_its_error()
+    {
+        var result = Result.Fail(
+            new Error(ErrorKind.Validation, "invalid_token", "That link is no longer valid."));
+
+        var problem = Assert.IsType<ProblemHttpResult>(result.ToHttpResult());
+
+        Assert.Equal(400, problem.StatusCode);
+        Assert.Equal("invalid_token", problem.ProblemDetails.Extensions["code"]);
+    }
+
+    [Fact]
     public void Failed_result_maps_through_its_error()
     {
         var result = Result<string>.Fail(new Error(ErrorKind.Conflict, "username_taken", "Taken."));

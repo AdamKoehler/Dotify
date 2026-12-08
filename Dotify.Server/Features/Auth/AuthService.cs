@@ -10,10 +10,16 @@ public class AuthService(
     UserManager<AppUser> users,
     SignInManager<AppUser> signIn,
     IPasswordHasher<AppUser> passwordHasher,
-    IOptions<DotifyOptions> options) : IAuthService
+    IOptions<DotifyOptions> options,
+    AuthLinkBuilder links,
+    IEmailSender emails,
+    ILogger<AuthService> logger) : IAuthService
 {
     private static Error InvalidCredentials() =>
         new(ErrorKind.Unauthorized, "invalid_credentials", "Incorrect username or password.");
+
+    private static Error InvalidToken() =>
+        new(ErrorKind.Validation, "invalid_token", "That link is invalid or has expired.");
 
     private static string? _dummyPasswordHash;
 
@@ -45,6 +51,7 @@ public class AuthService(
         }
 
         await signIn.SignInAsync(user, isPersistent: true);
+        await SendConfirmationEmailAsync(user, ct);
 
         return Result<MeDto>.Ok(await DescribeAsync(user));
     }
@@ -100,6 +107,77 @@ public class AuthService(
         }
 
         return Result<MeDto>.Ok(await DescribeAsync(user));
+    }
+
+    public async Task<Result> ConfirmEmailAsync(ConfirmEmailRequest request, CancellationToken ct)
+    {
+        if (MissingFields(
+                (nameof(ConfirmEmailRequest.UserId), request.UserId),
+                (nameof(ConfirmEmailRequest.Token), request.Token)) is { } missing)
+        {
+            return Result.Fail(missing);
+        }
+
+        // An unknown id reports the same invalid_token as a bad one; a 404 here would turn
+        // the endpoint into a user-id oracle.
+        var user = await users.FindByIdAsync(request.UserId);
+        if (user is null)
+        {
+            return Result.Fail(InvalidToken());
+        }
+
+        var confirmed = await users.ConfirmEmailAsync(user, request.Token);
+
+        return confirmed.Succeeded ? Result.Ok() : Result.Fail(InvalidToken());
+    }
+
+    public async Task<Result> ResendConfirmationAsync(
+        ClaimsPrincipal principal, CancellationToken ct)
+    {
+        var user = await users.GetUserAsync(principal);
+        if (user is null)
+        {
+            return Result.Fail(
+                new Error(ErrorKind.Unauthorized, "not_authenticated", "Not signed in."));
+        }
+
+        // Idempotent, and it keeps confirmation state out of the status code.
+        if (user.EmailConfirmed)
+        {
+            return Result.Ok();
+        }
+
+        await SendConfirmationEmailAsync(user, ct);
+
+        return Result.Ok();
+    }
+
+    private async Task SendConfirmationEmailAsync(AppUser user, CancellationToken ct)
+    {
+        var token = await users.GenerateEmailConfirmationTokenAsync(user);
+        var link = links.ConfirmEmail(user.Id, token);
+
+        var body =
+            $"""
+            Welcome to Dotify.
+
+            Confirm your email address by opening this link:
+
+            {link}
+
+            The link expires in 24 hours.
+            """;
+
+        // IEmailSender has no failure channel, and the account already exists by this point.
+        // Letting a transport fault escape would report 500 for a signup that succeeded.
+        try
+        {
+            await emails.SendAsync(user.Email!, "Confirm your Dotify email address", body, ct);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not send the confirmation email to {UserId}.", user.Id);
+        }
     }
 
     private async Task<MeDto> DescribeAsync(AppUser user) => new(

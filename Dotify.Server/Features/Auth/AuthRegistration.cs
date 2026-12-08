@@ -34,6 +34,9 @@ public static class AuthRegistration
             .AddSignInManager()
             .AddDefaultTokenProviders();
 
+        builder.Services.Configure<DataProtectionTokenProviderOptions>(
+            o => o.TokenLifespan = TimeSpan.FromDays(1));
+
         builder.Services.AddHttpContextAccessor();
 
         builder.Services.ConfigureApplicationCookie(o =>

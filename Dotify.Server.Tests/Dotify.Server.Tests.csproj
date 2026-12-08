@@ -20,6 +20,16 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!--
+    Each test class is an IClassFixture over DotifyApiFactory, so each one starts its own SQL
+    Server container. xUnit sizes parallelism by CPU count, which on a 16-core machine tries to
+    run far more containers than Docker's memory allows; they die mid-handshake and unrelated
+    classes fail at random. Cap the concurrency instead so container count is bounded.
+  -->
+  <ItemGroup>
+    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Dotify.Server\Dotify.API.csproj" />
   </ItemGroup>
