@@ -58,6 +58,29 @@ public static class AuthEndpoints
             .RequireRateLimiting(AuthRateLimitPolicies.ConfirmationResend)
             .WithName("ResendConfirmation");
 
+        auth.MapPost("/password/change", async (
+                ChangePasswordRequest request,
+                ClaimsPrincipal principal,
+                IAuthService service,
+                CancellationToken ct) =>
+            (await service.ChangePasswordAsync(principal, request, ct)).ToHttpResult())
+            .WithName("ChangePassword");
+
+        auth.MapPost("/password/forgot", async (
+                ForgotPasswordRequest request, IAuthService service, CancellationToken ct) =>
+            (await service.SendPasswordResetAsync(request, ct)).ToHttpResult())
+            .AllowAnonymous()
+            .RequireRateLimiting(AuthRateLimitPolicies.PasswordReset)
+            .WithName("ForgotPassword");
+
+        // Anonymous for the same reason as /email/confirm: the link may be opened in a different
+        // browser from the one that asked for it.
+        auth.MapPost("/password/reset", async (
+                ResetPasswordRequest request, IAuthService service, CancellationToken ct) =>
+            (await service.ResetPasswordAsync(request, ct)).ToHttpResult())
+            .AllowAnonymous()
+            .WithName("ResetPassword");
+
         auth.MapGet("/me", async (
                 ClaimsPrincipal principal, IAuthService service, CancellationToken ct) =>
             (await service.GetCurrentUserAsync(principal, ct)).ToHttpResult())

@@ -37,6 +37,12 @@ public static class AuthRegistration
         builder.Services.Configure<DataProtectionTokenProviderOptions>(
             o => o.TokenLifespan = TimeSpan.FromDays(1));
 
+        // Default is 30 minutes, which is how long a stolen cookie keeps working after the victim
+        // changes or resets their password — the window a reset exists to close. Five minutes
+        // costs one extra user lookup per session per interval.
+        builder.Services.Configure<SecurityStampValidatorOptions>(
+            o => o.ValidationInterval = TimeSpan.FromMinutes(5));
+
         builder.Services.AddHttpContextAccessor();
 
         builder.Services.ConfigureApplicationCookie(o =>
@@ -119,8 +125,10 @@ public static class AuthRegistration
 
         builder.Services.AddSingleton<AuthLinkBuilder>();
 
-        // SECURITY: unconditional, so #43's reset tokens would reach the log sink outside
-        // Development. #44 must replace this before #43 ships to a non-Development environment.
+        // SECURITY: unconditional, and this sender writes the full body at Information level.
+        // /auth/password/forgot is now a live caller, so outside Development this logs a working
+        // reset URL — account takeover for anyone with log read access inside the token's 1-day
+        // lifespan. #44 must replace this before the API runs in a non-Development environment.
         builder.Services.AddScoped<IEmailSender, LoggingEmailSender>();
 
         return builder;
