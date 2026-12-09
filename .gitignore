@@ -367,3 +367,6 @@ CLAUDE.md
 docs/superpowers/
 .claude/
 .superpowers/
+
+# Playwright MCP session artifacts (snapshots, console logs, screenshots)
+.playwright-mcp/
