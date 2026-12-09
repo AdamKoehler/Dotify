@@ -5,6 +5,45 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ---------------------------------------------------------------------------
+   Dotify — neo-brutalism.
+
+   The borders and the hard offset shadows do all the work here, which is why
+   every radius is 0 and no shadow has blur. Three rules hold the system
+   together:
+
+     1. radius is always 0 — it is also what lets pixel art align to the grid
+        later without retuning anything
+     2. every surface and control carries a 3px ink border
+     3. depth is a hard offset shadow, never a blur, and it changes on press
+
+   One type family (Geist) covers three roles through weight, case, and
+   tracking rather than three separate faces: display is 900 uppercase tight,
+   body is 400 sentence case, and data labels are 500 uppercase wide.
+--------------------------------------------------------------------------- */
+
+@theme {
+    --color-paper: #faf9f5;
+    --color-ink: #0a0a0a;
+
+    /* volt is the hero and the only accent used for primary actions */
+    --color-volt: #ffe135;
+    --color-cyan: #5bc8ff;
+    --color-punch: #ff6b9d;
+
+    /* semantic only — never decorative */
+    --color-alarm: #ff4d3d;
+    --color-go: #3ddc84;
+
+    --shadow-brut-sm: 2px 2px 0 var(--shadow-color);
+    --shadow-brut: 4px 4px 0 var(--shadow-color);
+    --shadow-brut-lg: 6px 6px 0 var(--shadow-color);
+    --shadow-brut-xl: 10px 10px 0 var(--shadow-color);
+
+    /* Inputs invert the metaphor: cut into the page rather than sitting on it. */
+    --inset-shadow-brut: inset 3px 3px 0 color-mix(in srgb, var(--shadow-color) 12%, transparent);
+}
+
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
@@ -16,11 +55,6 @@
     --color-sidebar-primary: var(--sidebar-primary);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
     --color-ring: var(--ring);
     --color-input: var(--input);
     --color-border: var(--border);
@@ -39,92 +73,175 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+
+    /* Every radius collapses to 0. Keeping the scale mapped means any shadcn
+       primitive that reaches for radius-md still lands flat. */
+    --radius-sm: 0px;
+    --radius-md: 0px;
+    --radius-lg: 0px;
+    --radius-xl: 0px;
+    --radius-2xl: 0px;
+    --radius-3xl: 0px;
+    --radius-4xl: 0px;
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --radius: 0px;
+    --shadow-color: #0a0a0a;
+
+    --background: #faf9f5;
+    --foreground: #0a0a0a;
+    --card: #ffffff;
+    --card-foreground: #0a0a0a;
+    --popover: #ffffff;
+    --popover-foreground: #0a0a0a;
+    --primary: #ffe135;
+    --primary-foreground: #0a0a0a;
+    --secondary: #5bc8ff;
+    --secondary-foreground: #0a0a0a;
+    --muted: #efeee8;
+    --muted-foreground: #5c5c57;
+    --accent: #ff6b9d;
+    --accent-foreground: #0a0a0a;
+    --destructive: #ff4d3d;
+    --border: #0a0a0a;
+    --input: #0a0a0a;
+    --ring: #0a0a0a;
+    --sidebar: #faf9f5;
+    --sidebar-foreground: #0a0a0a;
+    --sidebar-primary: #ffe135;
+    --sidebar-primary-foreground: #0a0a0a;
+    --sidebar-accent: #ff6b9d;
+    --sidebar-accent-foreground: #0a0a0a;
+    --sidebar-border: #0a0a0a;
+    --sidebar-ring: #0a0a0a;
 }
 
+/* Night mode inverts the sheet and flips the shadow colour, so the hard
+   offsets stay visible instead of disappearing into a dark background. */
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --shadow-color: #faf9f5;
+
+    --background: #0a0a0a;
+    --foreground: #faf9f5;
+    --card: #16161a;
+    --card-foreground: #faf9f5;
+    --popover: #16161a;
+    --popover-foreground: #faf9f5;
+    --primary: #ffe135;
+    --primary-foreground: #0a0a0a;
+    --secondary: #5bc8ff;
+    --secondary-foreground: #0a0a0a;
+    --muted: #222227;
+    --muted-foreground: #a3a39c;
+    --accent: #ff6b9d;
+    --accent-foreground: #0a0a0a;
+    --destructive: #ff4d3d;
+    --border: #faf9f5;
+    --input: #faf9f5;
+    --ring: #faf9f5;
+    --sidebar: #0a0a0a;
+    --sidebar-foreground: #faf9f5;
+    --sidebar-primary: #ffe135;
+    --sidebar-primary-foreground: #0a0a0a;
+    --sidebar-accent: #ff6b9d;
+    --sidebar-accent-foreground: #0a0a0a;
+    --sidebar-border: #faf9f5;
+    --sidebar-ring: #faf9f5;
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
+    * {
+        border-color: var(--border);
     }
-  body {
-    @apply bg-background text-foreground;
+
+    body {
+        background-color: var(--background);
+        color: var(--foreground);
     }
-  html {
-    @apply font-sans;
+
+    html {
+        font-family: var(--font-sans);
+        /* Flat fills and 3px borders already carry the design; letting the OS
+           smooth the type as well makes the edges mushy next to them. */
+        -webkit-font-smoothing: antialiased;
+    }
+
+    /* Focus is never removed, only made louder — thick borders make a thin
+       default ring invisible. */
+    :focus-visible {
+        outline: 3px solid var(--color-punch);
+        outline-offset: 2px;
+    }
+
+    ::selection {
+        background-color: var(--color-volt);
+        color: #0a0a0a;
+    }
+}
+
+@layer components {
+    /* The signature: a stepped level meter. It is the wordmark, the loading
+       state, and the active-nav marker, so the one motif earns its place
+       instead of being decoration. */
+    .meter {
+        display: inline-flex;
+        align-items: flex-end;
+        gap: 2px;
+        height: 1em;
+    }
+
+    .meter > i {
+        display: block;
+        width: 4px;
+        background-color: currentColor;
+    }
+
+    .meter > i:nth-child(1) { height: 40%; }
+    .meter > i:nth-child(2) { height: 100%; }
+    .meter > i:nth-child(3) { height: 65%; }
+    .meter > i:nth-child(4) { height: 85%; }
+
+    .meter[data-animate='true'] > i {
+        animation: meter-bounce 900ms steps(3, end) infinite alternate;
+    }
+
+    .meter[data-animate='true'] > i:nth-child(2) { animation-delay: 120ms; }
+    .meter[data-animate='true'] > i:nth-child(3) { animation-delay: 240ms; }
+    .meter[data-animate='true'] > i:nth-child(4) { animation-delay: 60ms; }
+
+    /* Data labels: the third type role. Track numbers, durations, counts. */
+    .label-data {
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Reserved for pixel art. Keeping it here means dropping sprites in later
+       needs no token changes. */
+    .pixelated {
+        image-rendering: pixelated;
+    }
+}
+
+@keyframes meter-bounce {
+    from { height: 25%; }
+    to { height: 100%; }
+}
+
+/* Steps() animation on four bars reads as flicker to some people, and the
+   press/lift transforms are motion too. */
+@media (prefers-reduced-motion: reduce) {
+    .meter[data-animate='true'] > i {
+        animation: none;
+    }
+
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
     }
 }
