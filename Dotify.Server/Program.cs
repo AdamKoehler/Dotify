@@ -2,6 +2,7 @@ using Dotify.Server.Common;
 using Dotify.Server.Data;
 using Dotify.Server.Features.Admin;
 using Dotify.Server.Features.Auth;
+using Dotify.Server.Features.Library;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -46,6 +47,7 @@ var api = app.MapGroup("/api")
     .AddEndpointFilter<AntiforgeryEndpointFilter>();
 api.MapAuthEndpoints();
 api.MapAdminEndpoints();
+api.MapLibraryEndpoints();
 
 app.MapDefaultEndpoints();
 app.UseFileServer();
