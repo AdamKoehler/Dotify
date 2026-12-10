@@ -85,7 +85,11 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
   const method = options.method ?? "GET"
   const headers: Record<string, string> = {}
 
-  if (options.body !== undefined) {
+  // FormData carries its own content type including the multipart boundary, and
+  // setting it by hand produces a boundary-less header the server cannot parse.
+  const isFormData = options.body instanceof FormData
+
+  if (options.body !== undefined && !isFormData) {
     headers["Content-Type"] = "application/json"
   }
 
@@ -93,12 +97,21 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
     headers["X-XSRF-TOKEN"] = await getCsrfToken()
   }
 
+  let body: BodyInit | undefined
+  if (options.body === undefined) {
+    body = undefined
+  } else if (isFormData) {
+    body = options.body as FormData
+  } else {
+    body = JSON.stringify(options.body)
+  }
+
   return fetch(`${API_BASE}${path}`, {
     method,
     headers,
     credentials: "same-origin",
     signal: options.signal,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body,
   })
 }
 

@@ -60,18 +60,6 @@ function PlaylistDetailPage() {
   )
 }
 
-function AdminPage() {
-  return (
-    <>
-      <PageHeader eyebrow="Admin" title="Upload" />
-      <EmptyState
-        title="Uploading is not available yet"
-        body="The API accepts uploads already; the drag-and-drop screen for them is still to come. Admin is granted by the server's seeder, never through the app."
-      />
-    </>
-  )
-}
-
 function NotFoundPage() {
   return (
     <>
@@ -86,7 +74,6 @@ function NotFoundPage() {
 }
 
 export {
-  AdminPage,
   FavoritesPage,
   NotFoundPage,
   PlaylistDetailPage,

@@ -14,11 +14,15 @@
     <PackageVersion Include="Aspire.Microsoft.EntityFrameworkCore.SqlServer" Version="13.6.5" />
     <!-- GHSA-qhrr-8q5h-9q3h (nested-array buffer overrun); fixed in 3.1.9+. -->
     <PackageVersion Include="MessagePack" Version="3.1.12" />
-    <!-- Dotify.Server -->
-    <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14">
+    <!-- Dotify.Server
+         10.0.16 clears two advisories that 10.0.14 carries: GHSA-47j5-f64q-w7xc (moderate) on
+         Microsoft.AspNetCore.Identity.EntityFrameworkCore itself, and GHSA-jhxf-6qff-p2jg (high)
+         on the Microsoft.Bcl.Cryptography it pulls in transitively. NuGetAudit promotes both to
+         errors, so 10.0.14 fails the build outright. Keep this 10.0.x band in step. -->
+    <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageVersion>
@@ -30,10 +34,14 @@
          See GHSA-v5pm-xwqc-g5wc; fixed in 2.7.5+. -->
     <PackageVersion Include="Microsoft.OpenApi" Version="2.13.0" />
     <PackageVersion Include="Scalar.AspNetCore" Version="2.18.7" />
+    <!-- Transitive-only, and it arrives at 10.0.14 from more than one path, so bumping the
+         ASP.NET band alone does not move it. Pinned up via CentralPackageTransitivePinningEnabled
+         to clear GHSA-jhxf-6qff-p2jg (high); fixed in 10.0.15+. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <!-- Transitive-only (pulled in at 10.0.8 by Microsoft.Data.SqlClient via Aspire's EF Core SQL Server
          package). Pinned up via CentralPackageTransitivePinningEnabled to fix GHSA-2fmv-rv2c-59x7 and
          GHSA-846f-f764-76mx (fixed in 10.0.13+). -->
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.17.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.17.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.17.0" />
