@@ -370,3 +370,9 @@ docs/superpowers/
 
 # Playwright MCP session artifacts (snapshots, console logs, screenshots)
 .playwright-mcp/
+
+# Runtime upload targets. In development DotifyOptions.ResolveDataRoot falls back to
+# <ContentRoot>/data, which on a case-insensitive filesystem lands inside the source
+# Data/ folder. The code in that folder is tracked; uploaded media must not be.
+Dotify.Server/Data/audio/
+Dotify.Server/Data/covers/
