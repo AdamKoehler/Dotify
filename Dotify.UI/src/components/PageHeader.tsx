@@ -10,7 +10,8 @@ function PageHeader({
   actions,
   className,
 }: {
-  eyebrow?: string
+  // ReactNode rather than string: an album's eyebrow is a link to its artist.
+  eyebrow?: React.ReactNode
   title: string
   actions?: React.ReactNode
   className?: string

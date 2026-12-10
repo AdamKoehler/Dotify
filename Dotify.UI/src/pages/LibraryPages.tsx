@@ -3,80 +3,15 @@ import { useParams } from "react-router"
 import { EmptyState } from "@/components/EmptyState"
 import { PageHeader } from "@/components/PageHeader"
 import { LinkButton } from "@/components/ui/link-button"
-import { useAuth } from "@/features/auth/useAuth"
 
 /**
- * Routed shells for the library. They render the real headers and the real
- * empty states now; the album grid, artist lists, and track tables land with
- * the browse API. Nothing here fetches yet, so every one of them shows the
- * genuinely-empty case, which is also what a fresh install will show.
+ * Routed shells for the parts of the app that later issues fill. They render
+ * the real headers and the real empty states now, so the shape of each page is
+ * settled before its data arrives.
+ *
+ * Home, albums, and artists have moved to their own files now that they render
+ * real data.
  */
-
-function UploadPrompt() {
-  const { isAdmin } = useAuth()
-  if (!isAdmin) return null
-
-  return <LinkButton to="/admin">Upload music</LinkButton>
-}
-
-function HomePage() {
-  const { me } = useAuth()
-
-  return (
-    <>
-      <PageHeader
-        eyebrow={me ? `Signed in as ${me.userName}` : undefined}
-        title="Your library"
-      />
-      <EmptyState
-        title="No music yet"
-        body="Albums appear here once audio has been uploaded. Artist and album details are read from each file's own tags."
-        action={<UploadPrompt />}
-      />
-    </>
-  )
-}
-
-function ArtistsPage() {
-  return (
-    <>
-      <PageHeader eyebrow="Library" title="Artists" />
-      <EmptyState
-        title="No artists yet"
-        body="Artists are created from the tags on uploaded files, so this fills in as the library grows."
-        action={<UploadPrompt />}
-      />
-    </>
-  )
-}
-
-function ArtistDetailPage() {
-  const { id } = useParams()
-
-  return (
-    <>
-      <PageHeader eyebrow="Artist" title="Artist" />
-      <EmptyState
-        title="Nothing to show"
-        body={`No albums are on file for artist ${id ?? "unknown"}.`}
-      />
-    </>
-  )
-}
-
-function AlbumDetailPage() {
-  const { id } = useParams()
-
-  return (
-    <>
-      <PageHeader eyebrow="Album" title="Album" />
-      <EmptyState
-        title="Nothing to show"
-        body={`No tracks are on file for album ${id ?? "unknown"}.`}
-      />
-    </>
-  )
-}
 
 function SearchPage() {
   return (
@@ -106,10 +41,7 @@ function PlaylistsPage() {
   return (
     <>
       <PageHeader eyebrow="Your collection" title="Playlists" />
-      <EmptyState
-        title="No playlists yet"
-        body="Playlists you build collect here."
-      />
+      <EmptyState title="No playlists yet" body="Playlists you build collect here." />
     </>
   )
 }
@@ -134,7 +66,7 @@ function AdminPage() {
       <PageHeader eyebrow="Admin" title="Upload" />
       <EmptyState
         title="Uploading is not available yet"
-        body="Drag-and-drop upload with per-file results arrives with the upload pipeline. Admin is granted by the server's seeder, never through the app."
+        body="The API accepts uploads already; the drag-and-drop screen for them is still to come. Admin is granted by the server's seeder, never through the app."
       />
     </>
   )
@@ -155,11 +87,7 @@ function NotFoundPage() {
 
 export {
   AdminPage,
-  AlbumDetailPage,
-  ArtistDetailPage,
-  ArtistsPage,
   FavoritesPage,
-  HomePage,
   NotFoundPage,
   PlaylistDetailPage,
   PlaylistsPage,
