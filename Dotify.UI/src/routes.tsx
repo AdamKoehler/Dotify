@@ -8,12 +8,12 @@ import { ForgotPasswordPage } from "@/features/auth/ForgotPasswordPage"
 import { LoginPage } from "@/features/auth/LoginPage"
 import { ResetPasswordPage } from "@/features/auth/ResetPasswordPage"
 import { SignupPage } from "@/features/auth/SignupPage"
+import { AdminPage } from "@/pages/AdminPage"
 import { AlbumDetailPage } from "@/pages/AlbumDetailPage"
 import { ArtistDetailPage } from "@/pages/ArtistDetailPage"
 import { ArtistsPage } from "@/pages/ArtistsPage"
 import { HomePage } from "@/pages/HomePage"
 import {
-  AdminPage,
   FavoritesPage,
   NotFoundPage,
   PlaylistDetailPage,
