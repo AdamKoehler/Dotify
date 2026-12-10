@@ -1,3 +1,4 @@
+using Dotify.Server.Features.Admin;
 using Dotify.Server.Features.Auth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -15,6 +16,7 @@ public class DotifyApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public string DataRoot { get; } =
         Path.Combine(Path.GetTempPath(), "dotify-tests", Guid.NewGuid().ToString("N"));
     public FakeEmailSender Emails { get; } = new();
+    public FakeTagReader Tags { get; } = new();
 
     public async Task InitializeAsync() => await _sql.StartAsync();
 
@@ -43,6 +45,11 @@ public class DotifyApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(Emails);
+
+            // Substituted so upload fixtures can be arbitrary bytes instead of
+            // validly encoded audio.
+            services.RemoveAll<ITagReader>();
+            services.AddSingleton<ITagReader>(Tags);
         });
     }
 

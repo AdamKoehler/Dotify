@@ -1,5 +1,6 @@
 using Dotify.Server.Common;
 using Dotify.Server.Data;
+using Dotify.Server.Features.Admin;
 using Dotify.Server.Features.Auth;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -18,6 +19,7 @@ Directory.CreateDirectory(Path.Combine(dataRoot, "audio"));
 Directory.CreateDirectory(Path.Combine(dataRoot, "covers"));
 builder.AddSqlServerDbContext<DotifyDbContext>("dotify");
 builder.AddDotifyAuth();
+builder.AddDotifyAdmin();
 
 var app = builder.Build();
 
@@ -43,6 +45,7 @@ var api = app.MapGroup("/api")
     .RequireAuthorization()
     .AddEndpointFilter<AntiforgeryEndpointFilter>();
 api.MapAuthEndpoints();
+api.MapAdminEndpoints();
 
 app.MapDefaultEndpoints();
 app.UseFileServer();
