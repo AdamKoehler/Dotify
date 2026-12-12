@@ -13,8 +13,17 @@ public class DotifyOptions
 
     public AuthOptions Auth { get; set; } = new();
 
+    /// <summary>
+    /// The fallback deliberately leaves the source tree. Combining with
+    /// ContentRootPath resolved to <c>Dotify.Server/Data/</c> on a
+    /// case-insensitive filesystem — the folder holding this file — so uploads
+    /// landed beside the C# that defines them. See #81.
+    /// </summary>
     public string ResolveDataRoot(IHostEnvironment env) =>
-        DataRoot ?? Path.Combine(env.ContentRootPath, "data");
+        DataRoot ?? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Dotify",
+            "data");
 }
 
 public class AuthOptions
