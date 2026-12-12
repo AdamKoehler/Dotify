@@ -13,6 +13,8 @@ public class DotifyOptions
 
     public AuthOptions Auth { get; set; } = new();
 
+    public ImportOptions Import { get; set; } = new();
+
     /// <summary>
     /// The fallback deliberately leaves the source tree. Combining with
     /// ContentRootPath resolved to <c>Dotify.Server/Data/</c> on a
@@ -35,6 +37,19 @@ public class AuthOptions
     public int SignupsPerHour { get; set; } = 5;
     public int PasswordResetsPerHour { get; set; } = 3;
     public int ConfirmationResendsPerHour { get; set; } = 3;
+}
+
+public class ImportOptions
+{
+    // A configured collection rather than new code: the Live Music Archive, the
+    // Great 78 Project, and Musopen all run on the same archive.org API.
+    public string Collection { get; set; } = "netlabels";
+
+    // The API is keyless and donation-funded. Identify ourselves, cap
+    // concurrency, and back off rather than hammering it.
+    public string UserAgent { get; set; } = "Dotify/0.1 (+https://dotifyrad.io)";
+    public int PageSize { get; set; } = 20;
+    public int MaxRetries { get; set; } = 4;
 }
 
 public class AdminSeedOptions

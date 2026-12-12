@@ -2,6 +2,7 @@ using Dotify.Server.Common;
 using Dotify.Server.Data;
 using Dotify.Server.Features.Admin;
 using Dotify.Server.Features.Auth;
+using Dotify.Server.Features.Import;
 using Dotify.Server.Features.Library;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -21,6 +22,7 @@ Directory.CreateDirectory(Path.Combine(dataRoot, "covers"));
 builder.AddSqlServerDbContext<DotifyDbContext>("dotify");
 builder.AddDotifyAuth();
 builder.AddDotifyAdmin();
+builder.AddDotifyImport();
 
 var app = builder.Build();
 

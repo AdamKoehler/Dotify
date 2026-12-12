@@ -1,5 +1,6 @@
 using Dotify.Server.Features.Admin;
 using Dotify.Server.Features.Auth;
+using Dotify.Server.Features.Import;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -17,6 +18,7 @@ public class DotifyApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         Path.Combine(Path.GetTempPath(), "dotify-tests", Guid.NewGuid().ToString("N"));
     public FakeEmailSender Emails { get; } = new();
     public FakeTagReader Tags { get; } = new();
+    public FakeImportSource Imports { get; } = new();
 
     public async Task InitializeAsync() => await _sql.StartAsync();
 
@@ -50,6 +52,11 @@ public class DotifyApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             // validly encoded audio.
             services.RemoveAll<ITagReader>();
             services.AddSingleton<ITagReader>(Tags);
+
+            // Substituted so tests need no network. The real source's parsing and
+            // selection rules are covered by ArchiveOrgFormatSelectionTests.
+            services.RemoveAll<IImportSource>();
+            services.AddSingleton<IImportSource>(Imports);
         });
     }
 
