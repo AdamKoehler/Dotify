@@ -21,8 +21,21 @@ public sealed class FakeTagReader : ITagReader
     /// </summary>
     public void StageForContent(string marker, TrackTags tags) => _byFileName[marker] = tags;
 
+    /// <summary>
+    /// Reproduces ATL's behaviour of falling back to the file's own name when a
+    /// file carries no title tag. The file a reader sees is the upload's temp
+    /// copy, so this is what makes an untitled upload arrive titled
+    /// "upload-{guid}".
+    /// </summary>
+    public bool EchoFileNameAsTitle { get; set; }
+
     public TrackTags Read(string filePath)
     {
+        if (EchoFileNameAsTitle)
+        {
+            return Default with { Title = Path.GetFileNameWithoutExtension(filePath) };
+        }
+
         var content = File.ReadAllText(filePath);
 
         foreach (var (marker, tags) in _byFileName)

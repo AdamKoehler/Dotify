@@ -301,4 +301,115 @@ public class UploadTests : IClassFixture<DotifyApiFactory>
         // The first file to carry art wins; a later track must not overwrite it.
         Assert.Equal("first-cover", await File.ReadAllTextAsync(absolute));
     }
+
+    /// <summary>
+    /// ATL reports an untitled file's own name as its title, and the file it
+    /// reads is the upload's temp copy, so without a guard the track would be
+    /// titled "upload-{guid}". Found by hand-uploading an untitled file through
+    /// the running app; the fake reader could not have shown it.
+    /// </summary>
+    [Fact]
+    public async Task An_untitled_file_is_titled_from_its_own_name_not_the_temp_file()
+    {
+        var admin = await AdminClientAsync();
+        var marker = Unique();
+
+        _factory.Tags.EchoFileNameAsTitle = true;
+        try
+        {
+            var resp = await UploadAsync(admin, Form(($"{marker}.mp3", $"audio-{marker}")));
+            var result = Assert.Single(await ResultsOf(resp));
+            Assert.Equal(UploadService.Accepted, result.Status);
+
+            using var scope = _factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<DotifyDbContext>();
+            var track = await db.Tracks.SingleAsync(t => t.Id == result.TrackId);
+
+            Assert.Equal(marker, track.Title);
+            Assert.DoesNotContain("upload-", track.Title);
+        }
+        finally
+        {
+            _factory.Tags.EchoFileNameAsTitle = false;
+        }
+    }
+
+    [Fact]
+    public async Task Override_metadata_wins_over_embedded_tags()
+    {
+        var marker = Unique();
+        _factory.Tags.StageForContent(
+            marker,
+            new TrackTags("Embedded Title", "Embedded Artist", "Embedded Album", 9, 1990, 100, null));
+
+        using var scope = _factory.Services.CreateScope();
+        var uploads = scope.ServiceProvider.GetRequiredService<UploadService>();
+        await using var content = new MemoryStream(Encoding.UTF8.GetBytes($"audio-{marker}"));
+
+        var metadata = new UploadMetadata(
+            Tags: new TrackTags(
+                $"Real Title {marker}", $"Real Artist {marker}", $"Real Album {marker}",
+                3, 2011, 240, null),
+            License: new LicenseInfo(
+                "CC BY-NC 4.0",
+                "https://creativecommons.org/licenses/by-nc/4.0/",
+                $"Real Artist {marker}",
+                $"https://archive.org/details/{marker}"));
+
+        var result = await uploads.UploadAsync(content, $"{marker}.mp3", default, metadata);
+
+        Assert.Equal(UploadService.Accepted, result.Status);
+
+        var db = scope.ServiceProvider.GetRequiredService<DotifyDbContext>();
+        var track = await db.Tracks
+            .Include(t => t.Album)
+            .Include(t => t.Artist)
+            .SingleAsync(t => t.Id == result.TrackId);
+
+        Assert.Equal($"Real Title {marker}", track.Title);
+        Assert.Equal($"Real Artist {marker}", track.Artist!.Name);
+        Assert.Equal($"Real Album {marker}", track.Album!.Title);
+        Assert.Equal(3, track.TrackNumber);
+        Assert.Equal(240, track.DurationSeconds);
+        Assert.Equal("CC BY-NC 4.0", track.License);
+        Assert.Equal($"https://archive.org/details/{marker}", track.Album!.SourceUrl);
+        Assert.Equal("CC BY-NC 4.0", track.Album.License);
+    }
+
+    [Fact]
+    public async Task Null_override_fields_fall_back_to_embedded_tags()
+    {
+        var marker = Unique();
+        _factory.Tags.StageForContent(
+            marker,
+            new TrackTags(
+                $"Embedded Title {marker}", $"Embedded Artist {marker}",
+                $"Embedded Album {marker}", 7, 1988, 321, null));
+
+        using var scope = _factory.Services.CreateScope();
+        var uploads = scope.ServiceProvider.GetRequiredService<UploadService>();
+        await using var content = new MemoryStream(Encoding.UTF8.GetBytes($"audio-{marker}"));
+
+        // Only the album is overridden; everything else must come from the tag.
+        var metadata = new UploadMetadata(
+            Tags: new TrackTags(null, null, $"Overridden Album {marker}", null, null, 0, null));
+
+        var result = await uploads.UploadAsync(content, $"{marker}.mp3", default, metadata);
+        Assert.Equal(UploadService.Accepted, result.Status);
+
+        var db = scope.ServiceProvider.GetRequiredService<DotifyDbContext>();
+        var track = await db.Tracks
+            .Include(t => t.Album)
+            .Include(t => t.Artist)
+            .SingleAsync(t => t.Id == result.TrackId);
+
+        Assert.Equal($"Embedded Title {marker}", track.Title);
+        Assert.Equal($"Embedded Artist {marker}", track.Artist!.Name);
+        Assert.Equal($"Overridden Album {marker}", track.Album!.Title);
+        Assert.Equal(7, track.TrackNumber);
+        Assert.Equal(321, track.DurationSeconds);
+        // No LicenseInfo supplied, so the columns stay as the admin path leaves them.
+        Assert.Null(track.License);
+        Assert.Null(track.Album!.License);
+    }
 }
