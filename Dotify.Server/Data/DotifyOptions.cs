@@ -50,6 +50,7 @@ public class ImportOptions
     public string UserAgent { get; set; } = "Dotify/0.1 (+https://dotifyrad.io)";
     public int PageSize { get; set; } = 20;
     public int MaxRetries { get; set; } = 4;
+    public int PollSeconds { get; set; } = 5;
 }
 
 public class AdminSeedOptions

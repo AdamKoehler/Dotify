@@ -43,6 +43,10 @@ public class DotifyApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Dotify:Auth:PasswordResetsPerHour", "10000");
         builder.UseSetting("Dotify:Auth:ConfirmationResendsPerHour", "10000");
 
+        // The runner polls, and a test that queues a job then waits for it would
+        // otherwise spend the production 5 seconds per iteration.
+        builder.UseSetting("Dotify:Import:PollSeconds", "1");
+
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IEmailSender>();
