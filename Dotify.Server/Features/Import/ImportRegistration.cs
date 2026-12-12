@@ -20,6 +20,9 @@ public static class ImportRegistration
             client.Timeout = TimeSpan.FromMinutes(10);
         });
 
+        builder.Services.AddScoped<IImportJobService, ImportJobService>();
+        builder.Services.AddHostedService<ImportRunner>();
+
         return builder;
     }
 }

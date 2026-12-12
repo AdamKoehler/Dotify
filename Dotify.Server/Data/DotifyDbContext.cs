@@ -11,6 +11,8 @@ public class DotifyDbContext(DbContextOptions<DotifyDbContext> options) : Identi
     public DbSet<Playlist> Playlists => Set<Playlist>();
     public DbSet<PlaylistTrack> PlaylistTracks => Set<PlaylistTrack>();
     public DbSet<Favorite> Favorites => Set<Favorite>();
+    public DbSet<ImportJob> ImportJobs => Set<ImportJob>();
+    public DbSet<ImportJobFile> ImportJobFiles => Set<ImportJobFile>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -39,5 +41,19 @@ public class DotifyDbContext(DbContextOptions<DotifyDbContext> options) : Identi
         b.Entity<Track>().Property(t => t.LicenseUrl).HasMaxLength(500);
         b.Entity<Track>().Property(t => t.Attribution).HasMaxLength(300);
         b.Entity<Track>().Property(t => t.SourceUrl).HasMaxLength(500);
+
+        // The real guarantee behind "skip a known item before downloading". The
+        // service check in front of it is what turns a violation into a 409.
+        b.Entity<ImportJob>().HasIndex(j => new { j.SourceName, j.ItemIdentifier }).IsUnique();
+        b.Entity<ImportJob>().Property(j => j.SourceName).HasMaxLength(50);
+        b.Entity<ImportJob>().Property(j => j.ItemIdentifier).HasMaxLength(200);
+        b.Entity<ImportJob>().Property(j => j.ItemTitle).HasMaxLength(300);
+        b.Entity<ImportJob>().Property(j => j.Error).HasMaxLength(1000);
+        b.Entity<ImportJob>()
+            .HasMany(j => j.Files).WithOne().HasForeignKey(f => f.ImportJobId)
+            .OnDelete(DeleteBehavior.Cascade);
+        b.Entity<ImportJobFile>().Property(f => f.FileName).HasMaxLength(400);
+        b.Entity<ImportJobFile>().Property(f => f.Status).HasMaxLength(20);
+        b.Entity<ImportJobFile>().Property(f => f.Reason).HasMaxLength(200);
     }
 }

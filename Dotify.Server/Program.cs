@@ -50,6 +50,7 @@ var api = app.MapGroup("/api")
 api.MapAuthEndpoints();
 api.MapAdminEndpoints();
 api.MapLibraryEndpoints();
+api.MapImportEndpoints();
 
 app.MapDefaultEndpoints();
 app.UseFileServer();

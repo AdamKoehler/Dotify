@@ -67,6 +67,39 @@ public class PlaylistTrack
     public int Position { get; set; }
 }
 
+public enum ImportJobStatus { Queued = 0, Running = 1, Completed = 2, Failed = 3 }
+
+/// <summary>
+/// Durable rather than an in-memory queue, for two reasons: the queue survives
+/// the restarts a self-hosted box will have, and the rows are what give the
+/// admin UI its progress state without a second mechanism.
+/// </summary>
+public class ImportJob
+{
+    public Guid Id { get; set; }
+    public required string SourceName { get; set; }
+    public required string ItemIdentifier { get; set; }
+    public required string ItemTitle { get; set; }
+    public ImportJobStatus Status { get; set; }
+    public int TotalFiles { get; set; }
+    public int CompletedFiles { get; set; }
+    public string? Error { get; set; }
+    public DateTimeOffset QueuedAt { get; set; }
+    public DateTimeOffset? StartedAt { get; set; }
+    public DateTimeOffset? FinishedAt { get; set; }
+    public List<ImportJobFile> Files { get; set; } = [];
+}
+
+public class ImportJobFile
+{
+    public Guid Id { get; set; }
+    public Guid ImportJobId { get; set; }
+    public required string FileName { get; set; }
+    public required string Status { get; set; }    // UploadService.Accepted | .Rejected
+    public string? Reason { get; set; }
+    public Guid? TrackId { get; set; }
+}
+
 public class Favorite
 {
     public required string UserId { get; set; }
