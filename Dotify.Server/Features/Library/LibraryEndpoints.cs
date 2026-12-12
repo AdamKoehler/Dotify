@@ -28,10 +28,17 @@ public static class LibraryEndpoints
         new Error(ErrorKind.NotFound, "not_found", $"No such {what}.").ToHttpResult();
 
     private sealed record AlbumRow(
-        Guid Id, string Title, Guid ArtistId, string ArtistName, int? Year, bool HasCover);
+        Guid Id, string Title, Guid ArtistId, string ArtistName, int? Year, bool HasCover,
+        string? License, string? LicenseUrl, string? Attribution, string? SourceUrl);
 
     private static AlbumSummaryDto ToSummary(AlbumRow a) =>
-        new(a.Id, a.Title, a.ArtistId, a.ArtistName, a.Year, CoverUrl(a.Id, a.HasCover));
+        new(a.Id, a.Title, a.ArtistId, a.ArtistName, a.Year, CoverUrl(a.Id, a.HasCover),
+            a.License, a.LicenseUrl, a.Attribution, a.SourceUrl);
+
+    // A guest credit needs no field of its own: the importer files a compilation
+    // under its netlabel while each track keeps its own performer, so a row earns
+    // a credit line exactly when its ArtistName differs from the album's. Both
+    // are already denormalized onto the DTOs, and the SPA compares them.
 
     public static IEndpointRouteBuilder MapLibraryEndpoints(this IEndpointRouteBuilder api)
     {
@@ -42,7 +49,8 @@ public static class LibraryEndpoints
             var albums = await db.Albums
                 .OrderBy(a => a.Title)
                 .Select(a => new AlbumRow(
-                    a.Id, a.Title, a.ArtistId, a.Artist!.Name, a.Year, a.CoverPath != null))
+                    a.Id, a.Title, a.ArtistId, a.Artist!.Name, a.Year, a.CoverPath != null,
+                    a.License, a.LicenseUrl, a.Attribution, a.SourceUrl))
                 .ToListAsync(ct);
 
             return albums.Select(ToSummary).ToList();
@@ -56,7 +64,8 @@ public static class LibraryEndpoints
                 .Select(a => new
                 {
                     Row = new AlbumRow(
-                        a.Id, a.Title, a.ArtistId, a.Artist!.Name, a.Year, a.CoverPath != null),
+                        a.Id, a.Title, a.ArtistId, a.Artist!.Name, a.Year, a.CoverPath != null,
+                        a.License, a.LicenseUrl, a.Attribution, a.SourceUrl),
                     // Untracked files sort last rather than first, which is what
                     // ?? int.MaxValue buys over a plain ascending sort on null.
                     Tracks = a.Tracks
@@ -89,6 +98,10 @@ public static class LibraryEndpoints
                 summary.ArtistName,
                 summary.Year,
                 summary.CoverUrl,
+                summary.License,
+                summary.LicenseUrl,
+                summary.Attribution,
+                summary.SourceUrl,
                 album.Tracks));
         }).WithName("Album");
 
@@ -113,7 +126,8 @@ public static class LibraryEndpoints
                         .ThenBy(album => album.Title)
                         .Select(album => new AlbumRow(
                             album.Id, album.Title, a.Id, a.Name, album.Year,
-                            album.CoverPath != null))
+                            album.CoverPath != null,
+                            album.License, album.LicenseUrl, album.Attribution, album.SourceUrl))
                         .ToList(),
                 })
                 .FirstOrDefaultAsync(ct);

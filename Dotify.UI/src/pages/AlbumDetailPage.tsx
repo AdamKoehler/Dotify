@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/PageHeader"
 import { Skeleton } from "@/components/ui/skeleton"
 import { LinkButton } from "@/components/ui/link-button"
 import { AlbumCover } from "@/features/library/AlbumCover"
+import { LicenseNotice } from "@/features/library/LicenseNotice"
 import { formatDuration, useAlbum, type TrackDto } from "@/features/library/useLibrary"
 import { ApiError } from "@/lib/api"
 
@@ -12,14 +13,31 @@ import { ApiError } from "@/lib/api"
  * One row per track. The number column is fixed-width and tabular so the titles
  * line up regardless of how many tracks the album has, and an untracked file
  * shows a dash rather than collapsing the column.
+ *
+ * A row earns a credit line exactly when its own artist differs from the
+ * album's, which is the netlabel-compilation case: the importer files a
+ * compilation under its label while each track keeps its performer. Repeating
+ * the album artist on every row of a single-artist release would be noise.
  */
-function TrackRow({ track }: { track: TrackDto }) {
+function TrackRow({ track, albumArtistName }: { track: TrackDto; albumArtistName: string }) {
+  const guest = track.artistName !== albumArtistName
+
   return (
     <li className="flex items-baseline gap-4 border-b-[3px] border-border px-4 py-3 last:border-b-0">
       <span className="label-data w-8 shrink-0 text-xs text-muted-foreground">
         {track.trackNumber === null ? "--" : String(track.trackNumber).padStart(2, "0")}
       </span>
-      <span className="min-w-0 flex-1 truncate font-medium">{track.title}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium">{track.title}</span>
+        {guest ? (
+          <Link
+            to={`/artists/${track.artistId}`}
+            className="block truncate text-xs text-muted-foreground underline underline-offset-4"
+          >
+            {track.artistName}
+          </Link>
+        ) : null}
+      </span>
       <span className="label-data shrink-0 text-xs text-muted-foreground">
         {formatDuration(track.durationSeconds)}
       </span>
@@ -107,10 +125,16 @@ function AlbumDetailPage() {
           ) : (
             <ol className="border-[3px] border-border bg-card shadow-brut-lg">
               {album.tracks.map((track) => (
-                <TrackRow key={track.id} track={track} />
+                <TrackRow
+                  key={track.id}
+                  track={track}
+                  albumArtistName={album.artistName}
+                />
               ))}
             </ol>
           )}
+
+          <LicenseNotice album={album} className="mt-6" />
         </div>
       </div>
     </>
