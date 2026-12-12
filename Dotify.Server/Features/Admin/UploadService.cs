@@ -8,6 +8,28 @@ namespace Dotify.Server.Features.Admin;
 public record UploadResultDto(string FileName, string Status, string? Reason, Guid? TrackId);
 
 /// <summary>
+/// Provenance for imported material. CC-BY and its variants oblige credit, so
+/// these travel with the bytes rather than being inferred per source: netlabel
+/// releases are individually licensed.
+/// </summary>
+public sealed record LicenseInfo(
+    string? License, string? LicenseUrl, string? Attribution, string? SourceUrl);
+
+/// <summary>
+/// What a caller knows that the file itself does not. The importer reads the
+/// archive.org item before it reads the audio, and that metadata beats the
+/// embedded ID3 on much of this material.
+///
+/// <paramref name="AlbumArtist"/> exists because an album is keyed on
+/// (artist, title): without it a compilation whose tracks name different
+/// performers produces one single-track album per performer instead of one
+/// release. When supplied, the album is filed under that artist while each
+/// track keeps its own.
+/// </summary>
+public sealed record UploadMetadata(
+    TrackTags? Tags = null, LicenseInfo? License = null, string? AlbumArtist = null);
+
+/// <summary>
 /// One file in, one result out. A batch is just the endpoint looping, so a bad
 /// file never costs its neighbours their upload — which is why this returns a
 /// per-file result rather than a <c>Result</c> that would fail the whole call.
@@ -39,7 +61,7 @@ public sealed class UploadService(
         };
 
     public async Task<UploadResultDto> UploadAsync(
-        Stream content, string fileName, CancellationToken ct)
+        Stream content, string fileName, CancellationToken ct, UploadMetadata? metadata = null)
     {
         var extension = Path.GetExtension(fileName);
         if (!ContentTypes.TryGetValue(extension, out var contentType))
@@ -77,13 +99,21 @@ public sealed class UploadService(
                 return Reject(fileName, Duplicate);
             }
 
-            var tags = tagReader.Read(tempPath);
-            var artist = await GetOrCreateArtistAsync(tags.Artist ?? UnknownArtist, ct);
-            var album = await GetOrCreateAlbumAsync(artist, tags.Album ?? UnknownAlbum, tags.Year, ct);
+            var embedded = WithoutTempNameTitle(tagReader.Read(tempPath), tempPath);
+            var tags = Merge(embedded, metadata?.Tags);
+            var trackArtist = await GetOrCreateArtistAsync(tags.Artist ?? UnknownArtist, ct);
+            var albumArtist = metadata?.AlbumArtist is { Length: > 0 } albumArtistName
+                ? await GetOrCreateArtistAsync(albumArtistName, ct)
+                : trackArtist;
+
+            var album = await GetOrCreateAlbumAsync(
+                albumArtist, tags.Album ?? UnknownAlbum, tags.Year, metadata?.License, ct);
 
             await SaveCoverArtAsync(album, tags, dataRoot, ct);
 
-            var track = NewTrack(tags, fileName, extension, contentType, album, artist, size, hash);
+            var track = NewTrack(
+                tags, fileName, extension, contentType, album, trackArtist, size, hash,
+                metadata?.License);
             var finalPath = Path.Combine(dataRoot, track.FilePath);
 
             File.Move(tempPath, finalPath);
@@ -120,6 +150,36 @@ public sealed class UploadService(
         new(fileName, Rejected, reason, null);
 
     /// <summary>
+    /// A tag reader that falls back to the file's own name for an untitled file
+    /// reads our temp copy, so an untitled upload arrives titled
+    /// "upload-{guid}". Treating that as absent is what lets the real fallback
+    /// to the uploaded file's name run. ATL does exactly this, and archive.org
+    /// leaves the per-file title empty on much of the netlabels collection, so
+    /// without this a whole imported release is titled by GUID.
+    /// </summary>
+    private static TrackTags WithoutTempNameTitle(TrackTags tags, string tempPath) =>
+        tags.Title == Path.GetFileNameWithoutExtension(tempPath)
+            ? tags with { Title = null }
+            : tags;
+
+    /// <summary>
+    /// A supplied value wins; a null one falls through to the embedded tag.
+    /// DurationSeconds is the exception: it is non-nullable, so there is no
+    /// "unset" to test and a zero means the caller did not know.
+    /// </summary>
+    private static TrackTags Merge(TrackTags embedded, TrackTags? overrides) =>
+        overrides is null
+            ? embedded
+            : new TrackTags(
+                overrides.Title ?? embedded.Title,
+                overrides.Artist ?? embedded.Artist,
+                overrides.Album ?? embedded.Album,
+                overrides.TrackNumber ?? embedded.TrackNumber,
+                overrides.Year ?? embedded.Year,
+                overrides.DurationSeconds > 0 ? overrides.DurationSeconds : embedded.DurationSeconds,
+                overrides.CoverArt ?? embedded.CoverArt);
+
+    /// <summary>
     /// Stops at the first byte past the limit instead of writing the whole stream
     /// and measuring afterwards, so an oversized upload cannot fill the disk on
     /// its way to being rejected. Returns null when the limit is exceeded.
@@ -153,7 +213,8 @@ public sealed class UploadService(
         Album album,
         Artist artist,
         long size,
-        string hash)
+        string hash,
+        LicenseInfo? license)
     {
         var id = Guid.NewGuid();
 
@@ -170,6 +231,10 @@ public sealed class UploadService(
             FileSizeBytes = size,
             AudioHash = hash,
             UploadedAt = DateTimeOffset.UtcNow,
+            License = license?.License,
+            LicenseUrl = license?.LicenseUrl,
+            Attribution = license?.Attribution,
+            SourceUrl = license?.SourceUrl,
         };
     }
 
@@ -204,7 +269,7 @@ public sealed class UploadService(
     }
 
     private async Task<Album> GetOrCreateAlbumAsync(
-        Artist artist, string title, int? year, CancellationToken ct)
+        Artist artist, string title, int? year, LicenseInfo? license, CancellationToken ct)
     {
         var album = await db.Albums.FirstOrDefaultAsync(
             a => a.ArtistId == artist.Id && a.Title == title, ct);
@@ -214,7 +279,20 @@ public sealed class UploadService(
             return album;
         }
 
-        album = new Album { Id = Guid.NewGuid(), Title = title, ArtistId = artist.Id, Year = year };
+        // The first file to claim an album sets its credit, as with CoverPath, so
+        // one oddly-tagged file cannot rewrite a release's attribution.
+        album = new Album
+        {
+            Id = Guid.NewGuid(),
+            Title = title,
+            ArtistId = artist.Id,
+            Year = year,
+            License = license?.License,
+            LicenseUrl = license?.LicenseUrl,
+            Attribution = license?.Attribution,
+            SourceUrl = license?.SourceUrl,
+        };
+
         db.Albums.Add(album);
         await db.SaveChangesAsync(ct);
 
