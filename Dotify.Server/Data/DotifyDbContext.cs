@@ -28,5 +28,16 @@ public class DotifyDbContext(DbContextOptions<DotifyDbContext> options) : Identi
             .HasOne<Playlist>().WithMany(p => p.Tracks).HasForeignKey(pt => pt.PlaylistId)
             .OnDelete(DeleteBehavior.Cascade);
         b.Entity<Favorite>().HasKey(f => new { f.UserId, f.TrackId });
+
+        // Unconstrained string? maps to nvarchar(max), which is stored off-row
+        // and cannot be indexed.
+        b.Entity<Album>().Property(a => a.License).HasMaxLength(100);
+        b.Entity<Album>().Property(a => a.LicenseUrl).HasMaxLength(500);
+        b.Entity<Album>().Property(a => a.Attribution).HasMaxLength(300);
+        b.Entity<Album>().Property(a => a.SourceUrl).HasMaxLength(500);
+        b.Entity<Track>().Property(t => t.License).HasMaxLength(100);
+        b.Entity<Track>().Property(t => t.LicenseUrl).HasMaxLength(500);
+        b.Entity<Track>().Property(t => t.Attribution).HasMaxLength(300);
+        b.Entity<Track>().Property(t => t.SourceUrl).HasMaxLength(500);
     }
 }

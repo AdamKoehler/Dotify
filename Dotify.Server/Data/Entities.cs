@@ -19,6 +19,10 @@ public class Album
     public Artist? Artist { get; set; }
     public int? Year { get; set; }
     public string? CoverPath { get; set; }
+    public string? License { get; set; }          // display identifier, e.g. "CC BY-NC-SA 4.0"
+    public string? LicenseUrl { get; set; }       // the deed link CC-BY obliges us to carry
+    public string? Attribution { get; set; }
+    public string? SourceUrl { get; set; }
     public List<Track> Tracks { get; set; } = [];
 }
 
@@ -37,6 +41,13 @@ public class Track
     public long FileSizeBytes { get; set; }
     public required string AudioHash { get; set; }       // SHA-256 hex of file bytes, dedupe key
     public DateTimeOffset UploadedAt { get; set; }
+
+    // Null means "inherit from the album". Netlabel compilations carry a per-track
+    // creator that differs from the album artist; single-artist releases do not.
+    public string? License { get; set; }
+    public string? LicenseUrl { get; set; }
+    public string? Attribution { get; set; }
+    public string? SourceUrl { get; set; }
 }
 
 public class Playlist
