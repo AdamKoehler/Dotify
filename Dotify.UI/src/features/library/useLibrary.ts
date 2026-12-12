@@ -20,6 +20,11 @@ export type AlbumSummaryDto = {
   artistName: string
   year: number | null
   coverUrl: string | null
+  /** Display identifier, e.g. "CC BY-NC-SA 4.0". Null on hand-uploaded audio. */
+  license: string | null
+  licenseUrl: string | null
+  attribution: string | null
+  sourceUrl: string | null
 }
 
 export type AlbumDetailDto = AlbumSummaryDto & { tracks: TrackDto[] }

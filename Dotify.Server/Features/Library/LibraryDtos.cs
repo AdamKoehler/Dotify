@@ -20,7 +20,11 @@ public record AlbumSummaryDto(
     Guid ArtistId,
     string ArtistName,
     int? Year,
-    string? CoverUrl);
+    string? CoverUrl,
+    string? License,
+    string? LicenseUrl,
+    string? Attribution,
+    string? SourceUrl);
 
 public record AlbumDetailDto(
     Guid Id,
@@ -29,6 +33,10 @@ public record AlbumDetailDto(
     string ArtistName,
     int? Year,
     string? CoverUrl,
+    string? License,
+    string? LicenseUrl,
+    string? Attribution,
+    string? SourceUrl,
     List<TrackDto> Tracks);
 
 public record ArtistSummaryDto(Guid Id, string Name, int AlbumCount);

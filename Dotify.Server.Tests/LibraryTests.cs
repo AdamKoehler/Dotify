@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using Dotify.Server.Data;
 using Dotify.Server.Features.Admin;
+using Dotify.Server.Features.Import;
 using Dotify.Server.Features.Library;
 
 namespace Dotify.Server.Tests;
@@ -201,5 +203,118 @@ public class LibraryTests : IClassFixture<DotifyApiFactory>
 
         var problem = await resp.Content.ReadFromJsonAsync<Dictionary<string, object>>();
         Assert.Equal("not_found", problem!["code"].ToString());
+    }
+
+    /// <summary>
+    /// Imports a release through the real queue and runner, so the license the
+    /// library serves is the one the importer actually wrote.
+    /// </summary>
+    private async Task<string> ImportReleaseAsync(
+        HttpClient admin,
+        (string Name, string Title)[] files,
+        string?[]? fileArtists = null)
+    {
+        var id = $"lib{Guid.NewGuid():N}"[..16];
+        _factory.Imports.Stage(
+            id, files, FakeImportSource.DefaultLicenseUrl, FakeImportSource.DefaultCreator,
+            fileArtists);
+
+        var queued = await admin.PostAsJsonWithCsrfAsync(
+            "/api/admin/import/jobs", new { identifier = id });
+        Assert.Equal(HttpStatusCode.Accepted, queued.StatusCode);
+
+        var job = (await queued.Content.ReadFromJsonAsync<ImportJobDto>())!;
+        var deadline = DateTime.UtcNow.AddSeconds(60);
+
+        while (DateTime.UtcNow < deadline)
+        {
+            var jobs = await admin.GetFromJsonAsync<List<ImportJobDto>>("/api/admin/import/jobs");
+            var current = jobs!.Single(j => j.Id == job.Id);
+
+            if (current.Status == nameof(ImportJobStatus.Completed))
+            {
+                return id;
+            }
+
+            Assert.NotEqual(nameof(ImportJobStatus.Failed), current.Status);
+            await Task.Delay(250);
+        }
+
+        throw new TimeoutException($"Import of {id} never completed.");
+    }
+
+    [Fact]
+    public async Task Album_detail_carries_license_attribution_and_source()
+    {
+        var admin = await TestData.AdminClientAsync(_factory);
+        var id = await ImportReleaseAsync(admin, [("01-a.mp3", "A"), ("02-b.mp3", "B")]);
+
+        var albums = await admin.GetFromJsonAsync<List<AlbumSummaryDto>>("/api/albums");
+        var summary = albums!.Single(a => a.SourceUrl == $"https://archive.org/details/{id}");
+
+        Assert.Equal("CC BY-NC-SA 4.0", summary.License);
+        Assert.Equal(FakeImportSource.DefaultLicenseUrl, summary.LicenseUrl);
+        Assert.Equal(FakeImportSource.DefaultCreator, summary.Attribution);
+
+        var detail = await admin.GetFromJsonAsync<AlbumDetailDto>($"/api/albums/{summary.Id}");
+
+        Assert.Equal("CC BY-NC-SA 4.0", detail!.License);
+        Assert.Equal(FakeImportSource.DefaultCreator, detail.Attribution);
+        Assert.Equal(2, detail.Tracks.Count);
+
+        // Every track is by the album's own artist here, so no row earns a credit.
+        Assert.All(detail.Tracks, t => Assert.Equal(detail.ArtistName, t.ArtistName));
+    }
+
+    /// <summary>
+    /// A compilation must stay one release. An album is keyed on (artist, title),
+    /// so before the importer filed albums under the item's creator this produced
+    /// one single-track album per guest performer.
+    /// </summary>
+    [Fact]
+    public async Task A_compilation_with_guest_performers_stays_one_album()
+    {
+        var admin = await TestData.AdminClientAsync(_factory);
+        var guest = $"Guest{Guid.NewGuid():N}"[..18];
+
+        var id = await ImportReleaseAsync(
+            admin,
+            [("01-house.mp3", "House Cut"), ("02-guest.mp3", "Guest Cut")],
+            fileArtists: [null, guest]);
+
+        var albums = await admin.GetFromJsonAsync<List<AlbumSummaryDto>>("/api/albums");
+        var matching = albums!.Where(a => a.SourceUrl == $"https://archive.org/details/{id}").ToList();
+
+        var summary = Assert.Single(matching);
+        Assert.Equal(FakeImportSource.DefaultCreator, summary.ArtistName);
+
+        var detail = await admin.GetFromJsonAsync<AlbumDetailDto>($"/api/albums/{summary.Id}");
+        Assert.Equal(2, detail!.Tracks.Count);
+
+        var house = detail.Tracks.Single(t => t.Title == "House Cut");
+        var guestTrack = detail.Tracks.Single(t => t.Title == "Guest Cut");
+
+        // The guest earns a credit line because its artist differs from the
+        // album's; the house track does not.
+        Assert.Equal(FakeImportSource.DefaultCreator, house.ArtistName);
+        Assert.Equal(guest, guestTrack.ArtistName);
+    }
+
+    [Fact]
+    public async Task A_hand_uploaded_album_carries_no_license()
+    {
+        var admin = await TestData.AdminClientAsync(_factory);
+        var marker = Unique();
+        var albumTitle = $"Personal {marker}";
+
+        await SeedTrackAsync(admin, marker, "Mine", $"Me {marker}", albumTitle, 1);
+
+        var albums = await admin.GetFromJsonAsync<List<AlbumSummaryDto>>("/api/albums");
+        var summary = albums!.Single(a => a.Title == albumTitle);
+
+        Assert.Null(summary.License);
+        Assert.Null(summary.LicenseUrl);
+        Assert.Null(summary.Attribution);
+        Assert.Null(summary.SourceUrl);
     }
 }
