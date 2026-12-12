@@ -6,6 +6,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Meter } from "@/components/Meter"
+import { Separator } from "@/components/ui/separator"
+import { ImportJobs } from "@/features/admin/ImportJobs"
+import { ImportSearch } from "@/features/admin/ImportSearch"
 import {
   acceptedExtensions,
   useUploadTracks,
@@ -178,6 +181,11 @@ function AdminPage() {
             </ul>
           </div>
         ) : null}
+
+        <Separator />
+
+        <ImportSearch />
+        <ImportJobs />
       </div>
     </>
   )
